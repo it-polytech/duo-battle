@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import './App.css'
+import InitPage from './pages/InitPage.jsx'
 import TimerPage from './pages/TimerPage.jsx'
 
 function App() {
@@ -8,6 +9,7 @@ function App() {
       <Routes>
         <Route path="/" element={<TimerPage />} />
         <Route path="/timer" element={<TimerPage />} />
+        <Route path="/init" element={<InitPage />} />
         <Route path="*" element={<Navigate to="/timer" replace />} />
       </Routes>
     </div>

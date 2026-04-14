@@ -1,6 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import teamsPresetJson from '../data/1.json?raw'
 
 const HISTORY_STORAGE_KEY = 'duo_challenge_timer_history'
+const TEAMS_STORAGE_KEY = 'duo_challenge_teams'
+const TEAM_SLOTS = [
+  { key: 'teamA', fallbackName: 'Squadra 1' },
+  { key: 'teamB', fallbackName: 'Squadra 2' },
+  { key: 'teamC', fallbackName: 'Squadra 3' },
+]
+
+function createInitialSelectedTeamIds(availableTeams = []) {
+  return Object.fromEntries(
+    TEAM_SLOTS.map((slot, index) => [slot.key, availableTeams[index]?.id || ''])
+  )
+}
+
+function createInitialTeamTimes() {
+  return Object.fromEntries(TEAM_SLOTS.map((team) => [team.key, null]))
+}
 
 function formatTime(milliseconds) {
   const totalCentiseconds = Math.floor(milliseconds / 10)
@@ -16,6 +34,7 @@ function normalizeHistoryEntry(entry, fallbackId) {
   if (typeof entry === 'string') {
     return {
       id: fallbackId,
+      matchId: fallbackId,
       value: entry,
     }
   }
@@ -26,7 +45,10 @@ function normalizeHistoryEntry(entry, fallbackId) {
     typeof entry.id === 'number' &&
     typeof entry.value === 'string'
   ) {
-    return entry
+    return {
+      ...entry,
+      matchId: typeof entry.matchId === 'number' ? entry.matchId : entry.id,
+    }
   }
 
   return null
@@ -51,8 +73,46 @@ function extractTeamName(entryValue) {
   return separatorIndex > -1 ? entryValue.slice(0, separatorIndex) : entryValue
 }
 
-function normalizeTeamName(teamName) {
-  return teamName.trim().toLowerCase()
+function normalizeTeamsData(payload) {
+  if (!payload || !Array.isArray(payload.squadre)) {
+    throw new Error('Il JSON deve contenere la chiave "squadre".')
+  }
+
+  const teamIds = new Set()
+  const squadre = payload.squadre.map((team, index) => {
+    const id = typeof team.id === 'string' ? team.id.trim() : ''
+    const nome = typeof team.nome === 'string' ? team.nome.trim() : ''
+
+    if (!id || !nome) {
+      throw new Error(`La squadra ${index + 1} deve avere "id" e "nome".`)
+    }
+
+    if (teamIds.has(id)) {
+      throw new Error(`L'id "${id}" e duplicato.`)
+    }
+
+    if (!Array.isArray(team.partecipanti)) {
+      throw new Error(`La squadra "${nome}" deve avere una lista "partecipanti".`)
+    }
+
+    teamIds.add(id)
+
+    return {
+      id,
+      nome,
+      partecipanti: team.partecipanti
+        .map((participant) =>
+          typeof participant === 'string' ? participant.trim() : ''
+        )
+        .filter(Boolean),
+    }
+  })
+
+  return { squadre }
+}
+
+function formatTeamsJson(availableTeams) {
+  return JSON.stringify({ squadre: availableTeams }, null, 2)
 }
 
 function TimerPage() {
@@ -60,18 +120,37 @@ function TimerPage() {
   const [isRunning, setIsRunning] = useState(false)
   const [history, setHistory] = useState([])
   const [hasLoadedHistory, setHasLoadedHistory] = useState(false)
-  const [teamNames, setTeamNames] = useState({
-    teamA: 'Team A',
-    teamB: 'Team B',
-  })
-  const [teamTimes, setTeamTimes] = useState({
-    teamA: null,
-    teamB: null,
-  })
+  const [availableTeams, setAvailableTeams] = useState([])
+  const [selectedTeamIds, setSelectedTeamIds] = useState(createInitialSelectedTeamIds)
+  const [teamTimes, setTeamTimes] = useState(createInitialTeamTimes)
   const [entryPendingDeletion, setEntryPendingDeletion] = useState(null)
+  const [isClearHistoryPending, setIsClearHistoryPending] = useState(false)
+  const [isTeamsEditorOpen, setIsTeamsEditorOpen] = useState(false)
+  const [teamsEditorValue, setTeamsEditorValue] = useState(
+    formatTeamsJson([])
+  )
+  const [teamsEditorError, setTeamsEditorError] = useState('')
   const startTimeRef = useRef(0)
   const accumulatedRef = useRef(0)
   const nextHistoryIdRef = useRef(1)
+  const nextMatchIdRef = useRef(1)
+  const currentMatchIdRef = useRef(null)
+
+  useEffect(() => {
+    const rawTeams = window.localStorage.getItem(TEAMS_STORAGE_KEY)
+    if (!rawTeams) {
+      return
+    }
+
+    try {
+      const normalizedTeams = normalizeTeamsData(JSON.parse(rawTeams))
+      setAvailableTeams(normalizedTeams.squadre)
+      setSelectedTeamIds(createInitialSelectedTeamIds(normalizedTeams.squadre))
+      setTeamsEditorValue(formatTeamsJson(normalizedTeams.squadre))
+    } catch {
+      window.localStorage.removeItem(TEAMS_STORAGE_KEY)
+    }
+  }, [])
 
   useEffect(() => {
     const rawHistory = window.localStorage.getItem(HISTORY_STORAGE_KEY)
@@ -90,6 +169,11 @@ function TimerPage() {
         setHistory(normalizedHistory)
         nextHistoryIdRef.current =
           normalizedHistory.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1
+        nextMatchIdRef.current =
+          normalizedHistory.reduce(
+            (maxId, item) => Math.max(maxId, item.matchId),
+            0
+          ) + 1
       }
     } catch {
       setHistory([])
@@ -121,35 +205,69 @@ function TimerPage() {
 
   const handleStart = () => {
     accumulatedRef.current = 0
+    currentMatchIdRef.current = nextMatchIdRef.current
+    nextMatchIdRef.current += 1
     setElapsedMs(0)
-    setTeamTimes({
-      teamA: null,
-      teamB: null,
-    })
+    setTeamTimes(createInitialTeamTimes())
     startTimeRef.current = Date.now()
     setIsRunning(true)
   }
 
-  const handleNameChange = (teamKey, value) => {
-    setTeamNames((prev) => ({
+  const handleTeamSelection = (teamKey, value) => {
+    setSelectedTeamIds((prev) => ({
       ...prev,
       [teamKey]: value,
     }))
   }
 
+  const getSelectedTeam = (teamKey) =>
+    availableTeams.find((team) => team.id === selectedTeamIds[teamKey])
+
+  const handleOpenTeamsEditor = () => {
+    setTeamsEditorValue(formatTeamsJson(availableTeams))
+    setTeamsEditorError('')
+    setIsTeamsEditorOpen(true)
+  }
+
+  const handleCancelTeamsEditor = () => {
+    setIsTeamsEditorOpen(false)
+    setTeamsEditorError('')
+  }
+
+  const handleLoadTeamsPreset = () => {
+    setTeamsEditorValue(teamsPresetJson.trim())
+    setTeamsEditorError('')
+  }
+
+  const handleSaveTeamsEditor = () => {
+    try {
+      const normalizedTeams = normalizeTeamsData(JSON.parse(teamsEditorValue))
+      setAvailableTeams(normalizedTeams.squadre)
+      setSelectedTeamIds(createInitialSelectedTeamIds(normalizedTeams.squadre))
+      window.localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(normalizedTeams))
+      setTeamsEditorValue(formatTeamsJson(normalizedTeams.squadre))
+      setTeamsEditorError('')
+      setIsTeamsEditorOpen(false)
+    } catch (error) {
+      setTeamsEditorError(
+        error instanceof Error ? error.message : 'JSON non valido.'
+      )
+    }
+  }
+
   const handleStopForTeam = (teamKey) => {
-    if (!isRunning || teamTimes[teamKey] !== null) {
+    const selectedTeam = getSelectedTeam(teamKey)
+
+    if (!isRunning || teamTimes[teamKey] !== null || !selectedTeam) {
       return
     }
 
-    const teamName =
-      (teamKey === 'teamA' ? teamNames.teamA : teamNames.teamB).trim() ||
-      (teamKey === 'teamA' ? 'Squadra 1' : 'Squadra 2')
     const entryId = nextHistoryIdRef.current
+    const matchId = currentMatchIdRef.current || nextMatchIdRef.current
     nextHistoryIdRef.current += 1
 
     setHistory((previousRuns) => [
-      { id: entryId, value: `${teamName}: ${formatTime(elapsedMs)}` },
+      { id: entryId, matchId, value: `${selectedTeam.nome}: ${formatTime(elapsedMs)}` },
       ...previousRuns,
     ])
 
@@ -159,7 +277,9 @@ function TimerPage() {
         [teamKey]: elapsedMs,
       }
 
-      if (next.teamA !== null && next.teamB !== null) {
+      const activeSlots = TEAM_SLOTS.filter((team) => selectedTeamIds[team.key])
+
+      if (activeSlots.every((team) => next[team.key] !== null)) {
         accumulatedRef.current = elapsedMs
         setIsRunning(false)
       }
@@ -187,6 +307,22 @@ function TimerPage() {
     setEntryPendingDeletion(null)
   }
 
+  const handleRequestClearHistory = () => {
+    setIsClearHistoryPending(true)
+  }
+
+  const handleCancelClearHistory = () => {
+    setIsClearHistoryPending(false)
+  }
+
+  const handleConfirmClearHistory = () => {
+    setHistory([])
+    nextHistoryIdRef.current = 1
+    nextMatchIdRef.current = 1
+    currentMatchIdRef.current = null
+    setIsClearHistoryPending(false)
+  }
+
   const sortedHistory = [...history].sort((firstEntry, secondEntry) => {
     const firstSeparatorIndex = firstEntry.value.lastIndexOf(': ')
     const secondSeparatorIndex = secondEntry.value.lastIndexOf(': ')
@@ -197,16 +333,24 @@ function TimerPage() {
 
     return (
       parseFormattedTimeToMilliseconds(firstTime) -
-        parseFormattedTimeToMilliseconds(secondTime) || firstEntry.id - secondEntry.id
+        parseFormattedTimeToMilliseconds(secondTime) ||
+      firstEntry.matchId - secondEntry.matchId ||
+      firstEntry.id - secondEntry.id
     )
   })
 
-  const existingTeamNames = new Set(
-    history.map((entry) => normalizeTeamName(extractTeamName(entry.value)))
-  )
-  const hasDuplicateTeamNameInHistory =
-    existingTeamNames.has(normalizeTeamName(teamNames.teamA || 'Squadra 1')) ||
-    existingTeamNames.has(normalizeTeamName(teamNames.teamB || 'Squadra 2'))
+  const getDisplayedTeamTime = (teamKey) => {
+    if (!selectedTeamIds[teamKey]) {
+      return 0
+    }
+
+    return teamTimes[teamKey] === null ? elapsedMs : teamTimes[teamKey]
+  }
+  const selectedTeamIdsInUse = Object.values(selectedTeamIds).filter(Boolean)
+  const hasDuplicateSelectedTeam =
+    new Set(selectedTeamIdsInUse).size !== selectedTeamIdsInUse.length
+  const hasSelectedTeam = selectedTeamIdsInUse.length > 0
+  const cannotStart = hasDuplicateSelectedTeam || !hasSelectedTeam
 
   return (
     <main className="page timer-layout">
@@ -223,7 +367,7 @@ function TimerPage() {
                 <div className="history-entry-content">
                   <span className="history-rank">{index + 1}.</span>{' '}
                   <span className="history-team">
-                    {teamLabel} ({entry.id})
+                    {teamLabel} ({entry.matchId})
                   </span>
                   {': '}
                   <strong className="history-time">{timeLabel}</strong>
@@ -240,68 +384,100 @@ function TimerPage() {
             )
           })}
         </ul>
+        <button
+          className="history-clear-button"
+          type="button"
+          onClick={handleRequestClearHistory}
+          disabled={history.length === 0}
+        >
+          Clear ranking
+        </button>
       </aside>
 
       <section className="timer-main">
-        <h1 className="timer-display">{formatTime(elapsedMs)}</h1>
         <button
           className="timer-button"
           type="button"
           onClick={handleStart}
-          disabled={hasDuplicateTeamNameInHistory}
+          disabled={cannotStart}
+          aria-label="Start"
         >
-          {'Start'}
+          ▶
         </button>
-        {!isRunning && hasDuplicateTeamNameInHistory ? (
+        {!isRunning && cannotStart ? (
           <p className="timer-warning">
-            Change team names
+            {hasDuplicateSelectedTeam ? 'Change team selection' : 'Select a team'}
           </p>
         ) : null}
 
         <section className="teams-grid">
-          <article className="team-card">
-            <input
-              className="team-name-input"
-              type="text"
-              value={teamNames.teamA}
-              onChange={(event) => handleNameChange('teamA', event.target.value)}
-              placeholder="Nome squadra"
-            />
-            <button
-              className="team-stop-button"
-              type="button"
-              onClick={() => handleStopForTeam('teamA')}
-              disabled={!isRunning || teamTimes.teamA !== null}
-            >
-              Stop
-            </button>
-            <p className="team-time">
-              Time: {teamTimes.teamA === null ? '--:--:--' : formatTime(teamTimes.teamA)}
-            </p>
-          </article>
+          {TEAM_SLOTS.map((slot) => {
+            const selectedTeam = getSelectedTeam(slot.key)
 
-          <article className="team-card">
-            <input
-              className="team-name-input"
-              type="text"
-              value={teamNames.teamB}
-              onChange={(event) => handleNameChange('teamB', event.target.value)}
-              placeholder="Nome squadra"
-            />
-            <button
-              className="team-stop-button"
-              type="button"
-              onClick={() => handleStopForTeam('teamB')}
-              disabled={!isRunning || teamTimes.teamB !== null}
-            >
-              Stop
-            </button>
-            <p className="team-time">
-              Time: {teamTimes.teamB === null ? '--:--:--' : formatTime(teamTimes.teamB)}
-            </p>
-          </article>
+            return (
+              <article className="team-card" key={slot.key}>
+                <select
+                  className="team-select"
+                  value={selectedTeamIds[slot.key]}
+                  onChange={(event) => handleTeamSelection(slot.key, event.target.value)}
+                  disabled={isRunning}
+                  aria-label="Scegli squadra"
+                >
+                  <option value="">-</option>
+                  {availableTeams.map((team) => {
+                    const isSelectedInAnotherSlot = TEAM_SLOTS.some(
+                      (otherSlot) =>
+                        otherSlot.key !== slot.key &&
+                        selectedTeamIds[otherSlot.key] === team.id
+                    )
+
+                    return (
+                      <option
+                        key={team.id}
+                        value={team.id}
+                        disabled={isSelectedInAnotherSlot}
+                      >
+                        {team.nome}
+                      </option>
+                    )
+                  })}
+                </select>
+                <ul className="team-participants" aria-hidden={!selectedTeam}>
+                  {selectedTeam
+                    ? selectedTeam.partecipanti.map((participant) => (
+                        <li key={participant}>{participant}</li>
+                      ))
+                    : null}
+                </ul>
+                <button
+                  className="team-stop-button"
+                  type="button"
+                  onClick={() => handleStopForTeam(slot.key)}
+                  disabled={!isRunning || teamTimes[slot.key] !== null || !selectedTeam}
+                  aria-label={`Stop ${selectedTeam?.nome || slot.fallbackName}`}
+                >
+                  ■
+                </button>
+                <p className="team-time">{formatTime(getDisplayedTeamTime(slot.key))}</p>
+              </article>
+            )
+          })}
         </section>
       </section>
+
+      <div className="corner-actions">
+        <button
+          className="corner-action"
+          type="button"
+          onClick={handleOpenTeamsEditor}
+          disabled={isRunning}
+        >
+          Edit teams
+        </button>
+        <Link className="corner-action" to="/init">
+          INIT
+        </Link>
+      </div>
 
       {entryPendingDeletion ? (
         <div className="modal-backdrop" role="presentation">
@@ -332,6 +508,87 @@ function TimerPage() {
                 onClick={handleConfirmDeleteEntry}
               >
                 Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {isClearHistoryPending ? (
+        <div className="modal-backdrop" role="presentation">
+          <div
+            className="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-history-title"
+          >
+            <h2 className="confirm-modal-title" id="clear-history-title">
+              Clear ranking
+            </h2>
+            <p className="confirm-modal-text">
+              Delete all ranking rows?
+            </p>
+            <div className="confirm-modal-actions">
+              <button
+                className="confirm-modal-button confirm-modal-button-secondary"
+                type="button"
+                onClick={handleCancelClearHistory}
+              >
+                Cancel
+              </button>
+              <button
+                className="confirm-modal-button confirm-modal-button-danger"
+                type="button"
+                onClick={handleConfirmClearHistory}
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {isTeamsEditorOpen ? (
+        <div className="modal-backdrop" role="presentation">
+          <div
+            className="confirm-modal teams-editor-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="teams-editor-title"
+          >
+            <h2 className="confirm-modal-title" id="teams-editor-title">
+              Edit teams
+            </h2>
+            <textarea
+              className="teams-editor-textarea"
+              value={teamsEditorValue}
+              onChange={(event) => setTeamsEditorValue(event.target.value)}
+              spellCheck="false"
+            />
+            {teamsEditorError ? (
+              <p className="teams-editor-error">{teamsEditorError}</p>
+            ) : null}
+            <div className="confirm-modal-actions">
+              <button
+                className="confirm-modal-button confirm-modal-button-secondary"
+                type="button"
+                onClick={handleCancelTeamsEditor}
+              >
+                Cancel
+              </button>
+              <button
+                className="confirm-modal-button confirm-modal-button-secondary"
+                type="button"
+                onClick={handleLoadTeamsPreset}
+              >
+                Load 1.json
+              </button>
+              <button
+                className="confirm-modal-button confirm-modal-button-primary"
+                type="button"
+                onClick={handleSaveTeamsEditor}
+              >
+                Save
               </button>
             </div>
           </div>

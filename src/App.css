@@ -14,26 +14,32 @@
   display: grid;
   grid-template-columns: 320px 1fr;
   gap: 1.2rem;
-  align-items: stretch;
+  align-items: start;
   text-align: left;
 }
 
 .history-panel {
+  height: 70vh;
+  box-sizing: border-box;
   border: 1px solid #dbe2ea;
   border-radius: 14px;
   background: #ffffff;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
   padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .history-list {
+  flex: 1;
+  min-height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  max-height: 70vh;
   overflow: auto;
   font-variant-numeric: tabular-nums;
 }
@@ -74,6 +80,22 @@
   cursor: pointer;
 }
 
+.history-clear-button {
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  color: #ffffff;
+  background: #dc2626;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.history-clear-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .history-rank {
   display: inline-block;
   min-width: 1.4rem;
@@ -92,6 +114,8 @@
 }
 
 .timer-main {
+  height: 70vh;
+  box-sizing: border-box;
   border-radius: 18px;
   border: 1px solid #dbe2ea;
   padding: 1.2rem;
@@ -103,18 +127,13 @@
   gap: 1rem;
 }
 
-.timer-display {
-  margin: 0;
-  font-size: clamp(2.35rem, 7vw, 4.25rem);
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-}
-
 .timer-button {
   border: 1px solid #646cff;
   border-radius: 10px;
-  padding: 0.62rem 1.05rem;
-  font-size: 0.95rem;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  font-size: 1.35rem;
   font-weight: 600;
   color: #ffffff;
   background: #2d2f7f;
@@ -133,15 +152,266 @@
   text-align: center;
 }
 
+.corner-actions {
+  position: fixed;
+  right: 1rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.corner-action {
+  border: 0;
+  padding: 0;
+  color: #94a3b8;
+  background: transparent;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.corner-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.init-page {
+  text-align: left;
+}
+
+.init-title {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 0.12em;
+}
+
+.init-subtitle {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+}
+
+.init-header {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.init-back-link {
+  color: #475569;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.init-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.init-panel {
+  height: 72vh;
+  box-sizing: border-box;
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  padding: 1rem;
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.init-main-panel {
+  overflow: hidden;
+}
+
+.init-section-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.people-list,
+.init-team-members,
+.init-teams-grid {
+  min-height: 0;
+  overflow: auto;
+}
+
+.people-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.person-row,
+.person-add-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.person-row-unused {
+  border-radius: 8px;
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.init-input,
+.init-team-name,
+.init-number-input {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.58rem 0.7rem;
+  color: #0f172a;
+  background: #ffffff;
+  font-size: 0.92rem;
+}
+
+.init-team-name {
+  width: 100%;
+  box-sizing: border-box;
+  font-weight: 700;
+}
+
+.init-number-input {
+  width: 5rem;
+}
+
+.init-icon-button,
+.init-button {
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 0.58rem 0.75rem;
+  color: #ffffff;
+  background: #475569;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.init-icon-button {
+  width: 2.35rem;
+  padding: 0.58rem 0;
+}
+
+.init-button-primary {
+  border-color: #2563eb;
+  background: #2563eb;
+}
+
+.init-button-danger {
+  border-color: #dc2626;
+  background: #dc2626;
+}
+
+.init-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: end;
+}
+
+.init-label {
+  display: grid;
+  gap: 0.25rem;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.init-note,
+.init-status {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.init-note {
+  color: #b45309;
+}
+
+.init-status {
+  color: #166534;
+}
+
+.init-unused-panel {
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  padding: 0.6rem;
+  background: #fffbeb;
+}
+
+.init-unused-list {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.init-unused-person {
+  border-radius: 8px;
+  padding: 0.22rem 0.45rem;
+  color: #92400e;
+  background: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.init-teams-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  padding-right: 0.2rem;
+}
+
+.init-team-card {
+  height: 260px;
+  box-sizing: border-box;
+  border: 1px solid #dbe2ea;
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.init-team-members {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.init-link-button {
+  border: 0;
+  padding: 0;
+  color: #2563eb;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
 .teams-grid {
   width: 100%;
   margin-top: 1rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.35rem;
 }
 
 .team-card {
+  height: 320px;
+  min-height: 320px;
+  max-height: 320px;
+  box-sizing: border-box;
   border: 1px solid #dbe2ea;
   border-radius: 16px;
   padding: 1.4rem;
@@ -151,18 +421,38 @@
   background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
 }
 
-.team-name-input {
+.team-select {
   border: 1px solid #cbd5e1;
   border-radius: 10px;
   padding: 0.9rem 1rem;
   font-size: 1.1rem;
+  background: #ffffff;
+}
+
+.team-select:disabled {
+  opacity: 0.75;
+}
+
+.team-participants {
+  height: 4.2rem;
+  min-height: 4.2rem;
+  max-height: 4.2rem;
+  margin: -0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: #475569;
+  font-size: 0.78rem;
+  font-style: italic;
+  line-height: 1.25;
+  text-align: center;
+  overflow-y: auto;
 }
 
 .team-stop-button {
   border: 1px solid #2563eb;
   border-radius: 10px;
   padding: 0.85rem 1rem;
-  font-size: 1.08rem;
+  font-size: 1.25rem;
   font-weight: 600;
   color: #ffffff;
   background: #2563eb;
@@ -177,8 +467,9 @@
 .team-time {
   margin: 0;
   font-weight: 600;
-  font-size: 1.18rem;
+  font-size: clamp(1.75rem, 3.5vw, 2.6rem);
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .modal-backdrop {
@@ -236,6 +527,37 @@
   background: #dc2626;
 }
 
+.confirm-modal-button-primary {
+  border: 1px solid #2563eb;
+  color: #ffffff;
+  background: #2563eb;
+}
+
+.teams-editor-modal {
+  width: min(100%, 720px);
+}
+
+.teams-editor-textarea {
+  width: 100%;
+  min-height: 420px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.8rem;
+  color: #0f172a;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.teams-editor-error {
+  margin: 0.65rem 0 0;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
 .main-title {
   margin-bottom: 0.25rem;
 }
@@ -270,6 +592,30 @@
   opacity: 0.95;
 }
 
+@media (max-width: 950px) {
+  .timer-layout {
+    grid-template-columns: 280px 1fr;
+  }
+
+  .init-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .init-panel {
+    height: auto;
+    max-height: none;
+  }
+
+  .people-list,
+  .init-teams-grid {
+    max-height: 60vh;
+  }
+
+  .teams-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 700px) {
   .timer-layout {
     grid-template-columns: 1fr;
@@ -280,6 +626,16 @@
   }
 
   .teams-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .init-header,
+  .init-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .init-teams-grid {
     grid-template-columns: 1fr;
   }
 }
