@@ -486,12 +486,17 @@
 }
 
 .team-time {
+  width: 100%;
+  min-width: 8ch;
   margin: 0;
   font-weight: 800;
   font-size: clamp(2.8rem, 4.2vw, 4.7rem);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  line-height: 1;
   text-align: center;
   color: #0f172a;
+  white-space: nowrap;
 }
 
 .modal-backdrop {
