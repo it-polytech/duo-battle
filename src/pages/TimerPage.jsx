@@ -415,7 +415,7 @@ function TimerPage() {
             const selectedTeam = getSelectedTeam(slot.key)
 
             return (
-              <article className="team-card" key={slot.key}>
+              <article className={`team-card team-card-${slot.key}`} key={slot.key}>
                 <select
                   className="team-select"
                   value={selectedTeamIds[slot.key]}
@@ -449,6 +449,7 @@ function TimerPage() {
                       ))
                     : null}
                 </ul>
+                <p className="team-time">{formatTime(getDisplayedTeamTime(slot.key))}</p>
                 <button
                   className="team-stop-button"
                   type="button"
@@ -458,7 +459,6 @@ function TimerPage() {
                 >
                   ■
                 </button>
-                <p className="team-time">{formatTime(getDisplayedTeamTime(slot.key))}</p>
               </article>
             )
           })}

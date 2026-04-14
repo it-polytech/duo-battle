@@ -1,8 +1,8 @@
 .app-shell {
   width: 100%;
-  max-width: 1150px;
+  max-width: 1600px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 1.2rem;
   color: #1f2937;
 }
 
@@ -12,14 +12,14 @@
 
 .timer-layout {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: 360px 1fr;
   gap: 1.2rem;
   align-items: start;
   text-align: left;
 }
 
 .history-panel {
-  height: 70vh;
+  height: calc(100vh - 2.4rem);
   box-sizing: border-box;
   border: 1px solid #dbe2ea;
   border-radius: 14px;
@@ -49,11 +49,11 @@
   color: #334155;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 0.28rem 0.45rem;
+  padding: 0.5rem 0.55rem;
   text-align: left;
   background: #f8fafc;
-  font-size: 0.84rem;
-  line-height: 1.15;
+  font-size: 0.95rem;
+  line-height: 1.2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -68,13 +68,13 @@
 .history-delete-button {
   border: 1px solid #cbd5e1;
   border-radius: 999px;
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   flex: 0 0 auto;
   color: #64748b;
   background: #f8fafc;
-  font-size: 0.62rem;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -105,39 +105,40 @@
 
 .history-team {
   font-style: italic;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
 }
 
 .history-time {
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.98rem;
 }
 
 .timer-main {
-  height: 70vh;
+  height: calc(100vh - 2.4rem);
   box-sizing: border-box;
   border-radius: 18px;
   border: 1px solid #dbe2ea;
-  padding: 1.2rem;
+  padding: 1.4rem;
   background: #ffffff;
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: 1.2rem;
 }
 
 .timer-button {
-  border: 1px solid #646cff;
-  border-radius: 10px;
-  width: 3rem;
-  height: 3rem;
+  border: 1px solid #15803d;
+  border-radius: 8px;
+  width: 5.5rem;
+  height: 5.5rem;
   padding: 0;
-  font-size: 1.35rem;
+  font-size: 2.25rem;
   font-weight: 600;
   color: #ffffff;
-  background: #2d2f7f;
+  background: #15803d;
   cursor: pointer;
+  box-shadow: 0 10px 24px rgba(21, 128, 61, 0.22);
 }
 
 .timer-button:disabled {
@@ -148,7 +149,7 @@
 .timer-warning {
   margin: -0.2rem 0 0;
   color: #b91c1c;
-  font-size: 0.92rem;
+  font-size: 1.05rem;
   text-align: center;
 }
 
@@ -400,32 +401,50 @@
 }
 
 .teams-grid {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  margin-top: 1rem;
+  margin-top: 0.4rem;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.35rem;
+  gap: 1rem;
 }
 
 .team-card {
-  height: 320px;
-  min-height: 320px;
-  max-height: 320px;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
   box-sizing: border-box;
-  border: 1px solid #dbe2ea;
-  border-radius: 16px;
-  padding: 1.4rem;
+  border: 2px solid #dbe2ea;
+  border-radius: 8px;
+  padding: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  gap: 1.05rem;
+  background: #f8fafc;
+}
+
+.team-card-teamA {
+  border-color: #0ea5e9;
+  background: #f0f9ff;
+}
+
+.team-card-teamB {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.team-card-teamC {
+  border-color: #16a34a;
+  background: #f0fdf4;
 }
 
 .team-select {
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 0.9rem 1rem;
-  font-size: 1.1rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 1rem;
+  font-size: 1.35rem;
+  font-weight: 800;
   background: #ffffff;
 }
 
@@ -434,29 +453,31 @@
 }
 
 .team-participants {
-  height: 4.2rem;
-  min-height: 4.2rem;
-  max-height: 4.2rem;
-  margin: -0.35rem 0 0;
+  height: 6.5rem;
+  min-height: 6.5rem;
+  max-height: 6.5rem;
+  margin: 0;
   padding: 0;
   list-style: none;
   color: #475569;
-  font-size: 0.78rem;
+  font-size: 1.05rem;
   font-style: italic;
-  line-height: 1.25;
+  line-height: 1.35;
   text-align: center;
   overflow-y: auto;
 }
 
 .team-stop-button {
-  border: 1px solid #2563eb;
-  border-radius: 10px;
-  padding: 0.85rem 1rem;
-  font-size: 1.25rem;
-  font-weight: 600;
+  border: 0;
+  border-radius: 8px;
+  min-height: 9.5rem;
+  padding: 1rem;
+  font-size: 4.2rem;
+  font-weight: 800;
   color: #ffffff;
-  background: #2563eb;
+  background: #dc2626;
   cursor: pointer;
+  box-shadow: 0 14px 26px rgba(220, 38, 38, 0.24);
 }
 
 .team-stop-button:disabled {
@@ -466,10 +487,11 @@
 
 .team-time {
   margin: 0;
-  font-weight: 600;
-  font-size: clamp(1.75rem, 3.5vw, 2.6rem);
+  font-weight: 800;
+  font-size: clamp(2.8rem, 4.2vw, 4.7rem);
   font-variant-numeric: tabular-nums;
   text-align: center;
+  color: #0f172a;
 }
 
 .modal-backdrop {
