@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import teamsPresetJson from '../data/1.json?raw'
+import { loadJsonDocument, saveJsonDocument } from '../lib/jsonDocuments'
 
 const HISTORY_STORAGE_KEY = 'duo_challenge_timer_history'
-const TEAMS_STORAGE_KEY = 'duo_challenge_teams'
 const TEAM_SLOTS = [
   { key: 'teamA', fallbackName: 'Squadra 1' },
   { key: 'teamB', fallbackName: 'Squadra 2' },
@@ -130,6 +129,9 @@ function TimerPage() {
     formatTeamsJson([])
   )
   const [teamsEditorError, setTeamsEditorError] = useState('')
+  const [teamsLoadError, setTeamsLoadError] = useState('')
+  const [isLoadingTeams, setIsLoadingTeams] = useState(true)
+  const [isSavingTeams, setIsSavingTeams] = useState(false)
   const startTimeRef = useRef(0)
   const accumulatedRef = useRef(0)
   const nextHistoryIdRef = useRef(1)
@@ -137,18 +139,42 @@ function TimerPage() {
   const currentMatchIdRef = useRef(null)
 
   useEffect(() => {
-    const rawTeams = window.localStorage.getItem(TEAMS_STORAGE_KEY)
-    if (!rawTeams) {
-      return
+    let isCancelled = false
+
+    async function loadRemoteTeams() {
+      setIsLoadingTeams(true)
+      setTeamsLoadError('')
+
+      try {
+        const remoteTeams = await loadJsonDocument('1')
+        const normalizedTeams = normalizeTeamsData(remoteTeams)
+
+        if (isCancelled) {
+          return
+        }
+
+        setAvailableTeams(normalizedTeams.squadre)
+        setSelectedTeamIds(createInitialSelectedTeamIds(normalizedTeams.squadre))
+        setTeamsEditorValue(formatTeamsJson(normalizedTeams.squadre))
+      } catch (error) {
+        if (!isCancelled) {
+          setTeamsLoadError(
+            error instanceof Error
+              ? error.message
+              : 'Impossibile caricare le squadre da Supabase.'
+          )
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoadingTeams(false)
+        }
+      }
     }
 
-    try {
-      const normalizedTeams = normalizeTeamsData(JSON.parse(rawTeams))
-      setAvailableTeams(normalizedTeams.squadre)
-      setSelectedTeamIds(createInitialSelectedTeamIds(normalizedTeams.squadre))
-      setTeamsEditorValue(formatTeamsJson(normalizedTeams.squadre))
-    } catch {
-      window.localStorage.removeItem(TEAMS_STORAGE_KEY)
+    loadRemoteTeams()
+
+    return () => {
+      isCancelled = true
     }
   }, [])
 
@@ -234,24 +260,24 @@ function TimerPage() {
     setTeamsEditorError('')
   }
 
-  const handleLoadTeamsPreset = () => {
-    setTeamsEditorValue(teamsPresetJson.trim())
-    setTeamsEditorError('')
-  }
-
-  const handleSaveTeamsEditor = () => {
+  const handleSaveTeamsEditor = async () => {
     try {
       const normalizedTeams = normalizeTeamsData(JSON.parse(teamsEditorValue))
+      setIsSavingTeams(true)
+      await saveJsonDocument('1', normalizedTeams)
+
       setAvailableTeams(normalizedTeams.squadre)
       setSelectedTeamIds(createInitialSelectedTeamIds(normalizedTeams.squadre))
-      window.localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(normalizedTeams))
       setTeamsEditorValue(formatTeamsJson(normalizedTeams.squadre))
+      setTeamsLoadError('')
       setTeamsEditorError('')
       setIsTeamsEditorOpen(false)
     } catch (error) {
       setTeamsEditorError(
         error instanceof Error ? error.message : 'JSON non valido.'
       )
+    } finally {
+      setIsSavingTeams(false)
     }
   }
 
@@ -399,14 +425,21 @@ function TimerPage() {
           className="timer-button"
           type="button"
           onClick={handleStart}
-          disabled={cannotStart}
+          disabled={isLoadingTeams || cannotStart}
           aria-label="Start"
         >
           ▶
         </button>
+        {teamsLoadError ? (
+          <p className="timer-warning">{teamsLoadError}</p>
+        ) : null}
         {!isRunning && cannotStart ? (
           <p className="timer-warning">
-            {hasDuplicateSelectedTeam ? 'Change team selection' : 'Select a team'}
+            {isLoadingTeams
+              ? 'Loading teams'
+              : hasDuplicateSelectedTeam
+                ? 'Change team selection'
+                : 'Select a team'}
           </p>
         ) : null}
 
@@ -420,7 +453,7 @@ function TimerPage() {
                   className="team-select"
                   value={selectedTeamIds[slot.key]}
                   onChange={(event) => handleTeamSelection(slot.key, event.target.value)}
-                  disabled={isRunning}
+                  disabled={isLoadingTeams || isRunning}
                   aria-label="Scegli squadra"
                 >
                   <option value="">-</option>
@@ -470,7 +503,7 @@ function TimerPage() {
           className="corner-action"
           type="button"
           onClick={handleOpenTeamsEditor}
-          disabled={isRunning}
+          disabled={isLoadingTeams || isRunning}
         >
           Edit teams
         </button>
@@ -577,18 +610,12 @@ function TimerPage() {
                 Cancel
               </button>
               <button
-                className="confirm-modal-button confirm-modal-button-secondary"
-                type="button"
-                onClick={handleLoadTeamsPreset}
-              >
-                Load 1.json
-              </button>
-              <button
                 className="confirm-modal-button confirm-modal-button-primary"
                 type="button"
                 onClick={handleSaveTeamsEditor}
+                disabled={isSavingTeams}
               >
-                Save
+                {isSavingTeams ? 'Saving...' : 'Save'}
               </button>
             </div>
           </div>

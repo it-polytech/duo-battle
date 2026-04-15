@@ -14,7 +14,7 @@ The application will be available at:
 The interface is focused on a single main screen:
 
 - three compact team timers
-- three team panels with selectors loaded from browser `localStorage`
+- three team panels with selectors loaded from Supabase
 - one stop button for each team
 - a ranking panel on the left with saved results
 
@@ -52,6 +52,24 @@ When a row is deleted from the UI, it is also removed from `localStorage`.
 - React
 - Vite
 - React Router
+- Supabase REST API for shared JSON documents
+
+## Supabase JSON Storage
+
+The app can load and save the shared `people` and `1` JSON documents from Supabase.
+Without Supabase environment variables or network access, shared people and team data are not loaded.
+
+1. Open the Supabase SQL editor.
+2. Run [`supabase-json-documents.sql`](./supabase-json-documents.sql).
+3. Copy `.env.example` to `.env`.
+4. Fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Project Settings > API.
+
+The SQL intentionally allows public read/write for only these two document ids:
+
+- `people`
+- `1`
+
+That matches the current request, but anyone with the deployed app can edit them.
 
 ## Local Development
 
@@ -86,13 +104,15 @@ src/
   App.jsx
   App.css
   main.jsx
-  data/
-    people.json
+  lib/
+    jsonDocuments.js
   pages/
+    InitPage.jsx
     TimerPage.jsx
 ```
 
 ## Notes
 
-- The app currently uses the browser's local storage as its persistence layer.
+- The app uses Supabase for shared `people` and `1` data.
+- Ranking history still uses the browser's local storage.
 - The timer screen is the only application page exposed to users.

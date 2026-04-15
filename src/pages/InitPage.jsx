@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import peopleData from '../data/people.json'
-
-const PEOPLE_STORAGE_KEY = 'duo_challenge_people'
-const TEAMS_STORAGE_KEY = 'duo_challenge_teams'
+import { loadJsonDocument, saveJsonDocument } from '../lib/jsonDocuments'
 
 function normalizePeople(payload) {
   if (!payload || !Array.isArray(payload.people)) {
@@ -67,37 +64,57 @@ function buildRandomTeams(people, teamCount, membersPerTeam) {
 }
 
 function InitPage() {
-  const [people, setPeople] = useState(() => normalizePeople(peopleData))
+  const [people, setPeople] = useState([])
   const [newPersonName, setNewPersonName] = useState('')
   const [teams, setTeams] = useState([])
   const [teamCount, setTeamCount] = useState(3)
   const [membersPerTeam, setMembersPerTeam] = useState(2)
   const [statusMessage, setStatusMessage] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
-    const savedPeople = window.localStorage.getItem(PEOPLE_STORAGE_KEY)
-    const savedTeams = window.localStorage.getItem(TEAMS_STORAGE_KEY)
+    let isCancelled = false
 
-    if (savedPeople) {
+    async function loadRemoteData() {
+      setIsLoading(true)
+      setStatusMessage('Loading from Supabase...')
+
       try {
-        const parsedPeople = normalizePeople(JSON.parse(savedPeople))
-        if (parsedPeople.length > 0) {
-          setPeople(parsedPeople)
+        const [remotePeople, remoteTeams] = await Promise.all([
+          loadJsonDocument('people'),
+          loadJsonDocument('1'),
+        ])
+
+        if (isCancelled) {
+          return
         }
-      } catch {
-        window.localStorage.removeItem(PEOPLE_STORAGE_KEY)
+
+        const parsedPeople = normalizePeople(remotePeople)
+        const parsedTeams = normalizeTeams(remoteTeams)
+
+        setPeople(parsedPeople)
+        setTeams(parsedTeams)
+        setStatusMessage('')
+      } catch (error) {
+        if (!isCancelled) {
+          setStatusMessage(
+            error instanceof Error
+              ? error.message
+              : 'Impossibile caricare i dati da Supabase'
+          )
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false)
+        }
       }
     }
 
-    if (savedTeams) {
-      try {
-        const parsedTeams = normalizeTeams(JSON.parse(savedTeams))
-        if (parsedTeams.length > 0) {
-          setTeams(parsedTeams)
-        }
-      } catch {
-        window.localStorage.removeItem(TEAMS_STORAGE_KEY)
-      }
+    loadRemoteData()
+
+    return () => {
+      isCancelled = true
     }
   }, [])
 
@@ -186,7 +203,7 @@ function InitPage() {
     )
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const cleanPeople = people.map((person) => person.trim()).filter(Boolean)
     const cleanTeams = teams
       .map((team, index) => ({
@@ -200,21 +217,27 @@ function InitPage() {
 
     setPeople(cleanPeople)
     setTeams(cleanTeams)
-    window.localStorage.setItem(
-      PEOPLE_STORAGE_KEY,
-      JSON.stringify({ people: cleanPeople })
-    )
-    window.localStorage.setItem(
-      TEAMS_STORAGE_KEY,
-      JSON.stringify({ squadre: cleanTeams })
-    )
-    setStatusMessage('Saved')
+    setIsSaving(true)
+    setStatusMessage('Saving...')
+
+    try {
+      await Promise.all([
+        saveJsonDocument('people', { people: cleanPeople }),
+        saveJsonDocument('1', { squadre: cleanTeams }),
+      ])
+      setStatusMessage('Saved on Supabase')
+    } catch (error) {
+      setStatusMessage(
+        error instanceof Error ? error.message : 'Impossibile salvare su Supabase'
+      )
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleClearSavedTeams = () => {
-    window.localStorage.removeItem(TEAMS_STORAGE_KEY)
     setTeams([])
-    setStatusMessage('Saved teams cleared')
+    setStatusMessage('Teams cleared. Save to update Supabase.')
   }
 
   const assignedPeopleCounts = teams.reduce((counts, team) => {
@@ -333,15 +356,20 @@ function InitPage() {
             <button className="init-button" type="button" onClick={handleGenerateTeams}>
               Random
             </button>
-            <button className="init-button init-button-primary" type="button" onClick={handleSave}>
-              Save
+            <button
+              className="init-button init-button-primary"
+              type="button"
+              onClick={handleSave}
+              disabled={isLoading || isSaving}
+            >
+              {isSaving ? 'Saving...' : 'Save'}
             </button>
             <button
               className="init-button init-button-danger"
               type="button"
               onClick={handleClearSavedTeams}
             >
-              Clear saved teams
+              Clear teams
             </button>
           </div>
 
