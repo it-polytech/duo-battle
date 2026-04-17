@@ -23,7 +23,7 @@ function normalizeTeams(payload) {
       nome:
         typeof team.nome === 'string' && team.nome.trim()
           ? team.nome.trim()
-          : `Squadra ${index + 1}`,
+          : `Team ${index + 1}`,
       partecipanti: Array.isArray(team.partecipanti)
         ? team.partecipanti
             .map((participant) =>
@@ -48,18 +48,77 @@ function shuffle(items) {
   return shuffledItems
 }
 
-function buildRandomTeams(people, teamCount, membersPerTeam) {
-  const shuffledPeople = shuffle(people)
+function getUnusedPeople(people, teams) {
+  const assignedPeopleCounts = teams.reduce((counts, team) => {
+    team.partecipanti.forEach((participant) => {
+      const trimmedParticipant = participant.trim()
+      if (!trimmedParticipant) {
+        return
+      }
 
-  return Array.from({ length: teamCount }, (_, index) => {
-    const startIndex = index * membersPerTeam
-    const partecipanti = shuffledPeople.slice(startIndex, startIndex + membersPerTeam)
+      counts.set(trimmedParticipant, (counts.get(trimmedParticipant) || 0) + 1)
+    })
 
-    return {
-      id: `team-${index + 1}`,
-      nome: `Squadra ${index + 1}`,
-      partecipanti,
+    return counts
+  }, new Map())
+  const unusedPeopleIndexes = new Set()
+  const unusedPeople = people.reduce((unused, person, index) => {
+    const trimmedPerson = person.trim()
+    if (!trimmedPerson) {
+      return unused
     }
+
+    const assignedCount = assignedPeopleCounts.get(trimmedPerson) || 0
+    if (assignedCount > 0) {
+      assignedPeopleCounts.set(trimmedPerson, assignedCount - 1)
+      return unused
+    }
+
+    unusedPeopleIndexes.add(index)
+    return [...unused, trimmedPerson]
+  }, [])
+
+  return { unusedPeople, unusedPeopleIndexes }
+}
+
+function getNextTeamId(teams) {
+  const existingTeamIds = new Set(teams.map((team) => team.id))
+  let nextTeamNumber = teams.length + 1
+  let nextTeamId = `team-${nextTeamNumber}`
+
+  while (existingTeamIds.has(nextTeamId)) {
+    nextTeamNumber += 1
+    nextTeamId = `team-${nextTeamNumber}`
+  }
+
+  return { nextTeamId, nextTeamNumber }
+}
+
+function getPeopleTeamNumbers(people, teams) {
+  const assignedTeamNumbersByPerson = teams.reduce((assignedTeams, team, teamIndex) => {
+    team.partecipanti.forEach((participant) => {
+      const trimmedParticipant = participant.trim()
+      if (!trimmedParticipant) {
+        return
+      }
+
+      assignedTeams.set(trimmedParticipant, [
+        ...(assignedTeams.get(trimmedParticipant) || []),
+        teamIndex + 1,
+      ])
+    })
+
+    return assignedTeams
+  }, new Map())
+
+  return people.map((person) => {
+    const trimmedPerson = person.trim()
+    if (!trimmedPerson) {
+      return null
+    }
+
+    const assignedTeamNumbers = assignedTeamNumbersByPerson.get(trimmedPerson) || []
+    return assignedTeamNumbers.shift() || null
   })
 }
 
@@ -67,7 +126,6 @@ function InitPage() {
   const [people, setPeople] = useState([])
   const [newPersonName, setNewPersonName] = useState('')
   const [teams, setTeams] = useState([])
-  const [teamCount, setTeamCount] = useState(3)
   const [membersPerTeam, setMembersPerTeam] = useState(2)
   const [statusMessage, setStatusMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
@@ -140,11 +198,26 @@ function InitPage() {
     setNewPersonName('')
   }
 
-  const handleGenerateTeams = () => {
-    const cleanPeople = people.map((person) => person.trim()).filter(Boolean)
-    const nextTeams = buildRandomTeams(cleanPeople, teamCount, membersPerTeam)
-    setTeams(nextTeams)
-    setStatusMessage('Teams generated')
+  const handleGenerateTeam = () => {
+    const { unusedPeople } = getUnusedPeople(people, teams)
+
+    if (unusedPeople.length < membersPerTeam) {
+      setStatusMessage('Not enough unassigned people')
+      return
+    }
+
+    const { nextTeamId, nextTeamNumber } = getNextTeamId(teams)
+    const partecipanti = shuffle(unusedPeople).slice(0, membersPerTeam)
+
+    setTeams((previousTeams) => [
+      ...previousTeams,
+      {
+        id: nextTeamId,
+        nome: `Team ${nextTeamNumber}`,
+        partecipanti,
+      },
+    ])
+    setStatusMessage('Team generated')
   }
 
   const handleTeamNameChange = (teamId, value) => {
@@ -208,7 +281,7 @@ function InitPage() {
     const cleanTeams = teams
       .map((team, index) => ({
         id: team.id || `team-${index + 1}`,
-        nome: team.nome.trim() || `Squadra ${index + 1}`,
+        nome: team.nome.trim() || `Team ${index + 1}`,
         partecipanti: team.partecipanti
           .map((participant) => participant.trim())
           .filter(Boolean),
@@ -240,34 +313,15 @@ function InitPage() {
     setStatusMessage('Teams cleared. Save to update Supabase.')
   }
 
-  const assignedPeopleCounts = teams.reduce((counts, team) => {
-    team.partecipanti.forEach((participant) => {
-      const trimmedParticipant = participant.trim()
-      if (!trimmedParticipant) {
-        return
-      }
-
-      counts.set(trimmedParticipant, (counts.get(trimmedParticipant) || 0) + 1)
-    })
-
-    return counts
-  }, new Map())
-  const unusedPeopleIndexes = new Set()
-  const unusedPeople = people.reduce((unused, person, index) => {
-    const trimmedPerson = person.trim()
-    if (!trimmedPerson) {
-      return unused
-    }
-
-    const assignedCount = assignedPeopleCounts.get(trimmedPerson) || 0
-    if (assignedCount > 0) {
-      assignedPeopleCounts.set(trimmedPerson, assignedCount - 1)
-      return unused
-    }
-
-    unusedPeopleIndexes.add(index)
-    return [...unused, trimmedPerson]
-  }, [])
+  const { unusedPeople, unusedPeopleIndexes } = getUnusedPeople(people, teams)
+  const peopleTeamNumbers = getPeopleTeamNumbers(people, teams)
+  const sortedPeopleEntries = people
+    .map((person, index) => ({ person, index }))
+    .sort((firstEntry, secondEntry) =>
+      firstEntry.person.localeCompare(secondEntry.person, undefined, {
+        sensitivity: 'base',
+      })
+    )
 
   return (
     <main className="page init-page">
@@ -285,13 +339,8 @@ function InitPage() {
         <aside className="init-panel">
           <h2 className="init-section-title">People</h2>
           <div className="people-list">
-            {people.map((person, index) => (
-              <div
-                className={`person-row ${
-                  unusedPeopleIndexes.has(index) ? 'person-row-unused' : ''
-                }`}
-                key={`${person}-${index}`}
-              >
+            {sortedPeopleEntries.map(({ person, index }) => (
+              <div className="person-row" key={`${person}-${index}`}>
                 <input
                   className="init-input"
                   type="text"
@@ -299,6 +348,20 @@ function InitPage() {
                   onChange={(event) => handlePersonChange(index, event.target.value)}
                   aria-label={`Participant ${index + 1}`}
                 />
+                <span
+                  className={`person-team-number ${
+                    unusedPeopleIndexes.has(index) ? 'person-team-number-empty' : ''
+                  }`}
+                  aria-label={
+                    unusedPeopleIndexes.has(index)
+                      ? `${person || `Participant ${index + 1}`} has no team`
+                      : `${person || `Participant ${index + 1}`} is in team ${
+                          peopleTeamNumbers[index]
+                        }`
+                  }
+                >
+                  {peopleTeamNumbers[index] || '-'}
+                </span>
                 <button
                   className="init-icon-button"
                   type="button"
@@ -328,19 +391,6 @@ function InitPage() {
           <h2 className="init-section-title">Teams</h2>
           <div className="init-controls">
             <label className="init-label">
-              Teams
-              <input
-                className="init-number-input"
-                type="number"
-                min="1"
-                max="24"
-                value={teamCount}
-                onChange={(event) =>
-                  setTeamCount(Math.max(1, Number(event.target.value) || 1))
-                }
-              />
-            </label>
-            <label className="init-label">
               Members
               <input
                 className="init-number-input"
@@ -353,7 +403,7 @@ function InitPage() {
                 }
               />
             </label>
-            <button className="init-button" type="button" onClick={handleGenerateTeams}>
+            <button className="init-button" type="button" onClick={handleGenerateTeam}>
               Random
             </button>
             <button
@@ -373,19 +423,31 @@ function InitPage() {
             </button>
           </div>
 
-          {unusedPeople.length > 0 ? (
-            <div className="init-unused-panel">
-              <p className="init-note">People out</p>
-              <div className="init-unused-list">
-                {unusedPeople.map((person, index) => (
-                  <span className="init-unused-person" key={`${person}-${index}`}>
-                    {person}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {statusMessage ? <p className="init-status">{statusMessage}</p> : null}
+          <div
+            className={`init-unused-panel ${
+              unusedPeople.length === 0 ? 'init-unused-panel-empty' : ''
+            }`}
+          >
+            {unusedPeople.length > 0 ? (
+              <>
+                <p className="init-note">People out</p>
+                <div className="init-unused-list">
+                  {unusedPeople.map((person, index) => (
+                    <span className="init-unused-person" key={`${person}-${index}`}>
+                      {person}
+                    </span>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+          <p
+            className={`init-status ${
+              statusMessage ? '' : 'init-status-empty'
+            }`}
+          >
+            {statusMessage || 'No status'}
+          </p>
 
           <div className="init-teams-grid">
             {teams.map((team) => (

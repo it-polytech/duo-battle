@@ -18,15 +18,15 @@ create policy "json_documents_insert_public"
 on public.json_documents
 for insert
 to anon
-with check (id in ('people', '1'));
+with check (id in ('people', '1', 'timer-history'));
 
 drop policy if exists "json_documents_update_public" on public.json_documents;
 create policy "json_documents_update_public"
 on public.json_documents
 for update
 to anon
-using (id in ('people', '1'))
-with check (id in ('people', '1'));
+using (id in ('people', '1', 'timer-history'))
+with check (id in ('people', '1', 'timer-history'));
 
 insert into public.json_documents (id, data)
 values
@@ -34,59 +34,44 @@ values
     'people',
     '{
       "people": [
-        "Mario Rossi",
-        "Luca Bianchi",
-        "Giulia Verdi",
-        "Sara Neri",
-        "Elena Conti",
-        "Marco Galli",
-        "Davide Ferri",
-        "Anna Riva",
-        "Paolo Moretti",
-        "Chiara Fontana"
+        "Mile Bojanic",
+        "Georgi Dimitrov",
+        "Leonid Efremov",
+        "Miklos Ezias",
+        "Petr Finkous",
+        "Oleg Gorelov",
+        "Radoslav Kopka",
+        "Gabriel Nita",
+        "Maciej Podsiadlo",
+        "Virginijus Ramanauskas",
+        "Janis Smits",
+        "Franko Tomislav",
+        "Wayne Fisher",
+        "Michal Wrzosek",
+        "Stan Wojcieszczyk",
+        "Florian Hau",
+        "Cornelia Schmidberger",
+        "Radek Valenta",
+        "Ioan David",
+        "Beata Hajduk",
+        "Jorge Morell",
+        "Alexandra Höhnlein",
+        "Julia Remmele",
+        "Nemanja Danilovic",
+        "Igor Tyapkir"
       ]
     }'::jsonb
   ),
   (
     '1',
     '{
-      "squadre": [
-        {
-          "id": "team-1",
-          "nome": "Squadra 1",
-          "partecipanti": [
-            "Mario Rossi",
-            "Davide Ferri",
-            "Paolo Moretti"
-          ]
-        },
-        {
-          "id": "team-2",
-          "nome": "Squadra 2",
-          "partecipanti": [
-            "Chiara Fontana",
-            "Luca Bianchi"
-          ]
-        },
-        {
-          "id": "team-3",
-          "nome": "Squadra 3",
-          "partecipanti": [
-            "Elena Conti",
-            "Sara Neri",
-            "Marco Galli"
-          ]
-        },
-        {
-          "id": "team-4",
-          "nome": "Squadra 4",
-          "partecipanti": [
-            "Anna Riva",
-            "Giulia Verdi",
-            "Riccardo Manzato"
-          ]
-        }
-      ]
+      "squadre": []
+    }'::jsonb
+  ),
+  (
+    'timer-history',
+    '{
+      "history": []
     }'::jsonb
   )
 on conflict (id) do nothing;

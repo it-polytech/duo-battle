@@ -1,6 +1,6 @@
 # duo-battle
 
-Single-page web app for managing a three-team challenge with a shared timer and a live ranking.
+Single-page web app for managing a three-team challenge with independent timers and a live ranking.
 
 ## Public URL
 
@@ -15,20 +15,18 @@ The interface is focused on a single main screen:
 
 - three compact team timers
 - three team panels with selectors loaded from Supabase
-- one stop button for each team
+- start and stop buttons for each team
 - a ranking panel on the left with saved results
 
 ## Main Features
 
-- Start a new challenge with the `Start` button
-- Stop the time independently for each team
+- Start and stop each team timer independently
 - Automatically save results in the ranking
 - Sort the ranking by time in ascending order
 - Show the ranking position from `1` to `n`
-- Show the match identifier next to each team name
-- Prevent starting a challenge if one of the selected teams already exists in the ranking
+- Prevent starting a team timer if that team already exists in the ranking
 - Delete ranking rows with confirmation modal
-- Persist ranking data in `localStorage`
+- Persist ranking data in Supabase
 
 ## Ranking Behavior
 
@@ -36,16 +34,15 @@ Each saved row contains:
 
 - ranking position
 - team name
-- match id
 - final time
 
 The ranking is automatically:
 
-- restored from browser `localStorage`
+- restored from Supabase
 - ordered by best time first
 - updated after deletions
 
-When a row is deleted from the UI, it is also removed from `localStorage`.
+When a row is deleted from the UI, it is also removed from Supabase.
 
 ## Tech Stack
 
@@ -56,18 +53,19 @@ When a row is deleted from the UI, it is also removed from `localStorage`.
 
 ## Supabase JSON Storage
 
-The app can load and save the shared `people` and `1` JSON documents from Supabase.
-Without Supabase environment variables or network access, shared people and team data are not loaded.
+The app can load and save the shared `people`, `1`, and `timer-history` JSON documents from Supabase.
+Without Supabase environment variables or network access, shared people, team, and ranking data are not loaded.
 
 1. Open the Supabase SQL editor.
 2. Run [`supabase-json-documents.sql`](./supabase-json-documents.sql).
 3. Copy `.env.example` to `.env`.
 4. Fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Project Settings > API.
 
-The SQL intentionally allows public read/write for only these two document ids:
+The SQL intentionally allows public read/write for only these document ids:
 
 - `people`
 - `1`
+- `timer-history`
 
 That matches the current request, but anyone with the deployed app can edit them.
 
@@ -113,6 +111,5 @@ src/
 
 ## Notes
 
-- The app uses Supabase for shared `people` and `1` data.
-- Ranking history still uses the browser's local storage.
+- The app uses Supabase for shared `people`, `1`, and `timer-history` data.
 - The timer screen is the only application page exposed to users.
