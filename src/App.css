@@ -50,10 +50,10 @@
   color: #334155;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 0.5rem 0.55rem;
+  padding: 0.68rem 0.75rem;
   text-align: left;
   background: #f8fafc;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.2;
   display: flex;
   align-items: center;
@@ -121,12 +121,12 @@
 
 .history-team {
   font-style: italic;
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 .history-time {
   font-weight: 700;
-  font-size: 0.98rem;
+  font-size: 1.15rem;
 }
 
 .teams-summary-title {
@@ -179,8 +179,8 @@
   margin: 0;
   padding-left: 0.8rem;
   color: #475569;
-  font-size: 0.68rem;
-  line-height: 1.15;
+  font-size: 0.9rem;
+  line-height: 1.2;
 }
 
 .teams-summary-empty {
@@ -629,11 +629,11 @@
   height: 6.5rem;
   min-height: 6.5rem;
   max-height: 6.5rem;
-  margin: 0;
+  margin: 0.55rem 0 0;
   padding: 0;
   list-style: none;
   color: #475569;
-  font-size: 1.05rem;
+  font-size: 1.48rem;
   font-style: italic;
   line-height: 1.35;
   text-align: center;
@@ -641,7 +641,7 @@
 }
 
 .team-timer-actions {
-  margin-top: auto;
+  margin-top: 0.35rem;
   margin-bottom: 0;
   display: grid;
   grid-template-columns: 1fr;
@@ -680,7 +680,7 @@
 .team-time {
   box-sizing: border-box;
   width: 100%;
-  margin: 0;
+  margin: auto 0 0;
   padding: 0;
   font-weight: 800;
   font-size: clamp(2.4rem, 3.4vw, 4rem);
